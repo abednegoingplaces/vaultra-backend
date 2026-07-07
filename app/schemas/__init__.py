@@ -1,1 +1,0 @@
-# Vaultra schemas package

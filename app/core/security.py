@@ -8,7 +8,7 @@ from passlib.context import CryptContext
 from sqlalchemy.orm import Session
 
 from app.core.config import settings
-from app.db.session import get_db
+from app.core.database import get_db
 
 # ---------------------------------------------------------------------------
 # Password hashing
@@ -65,7 +65,7 @@ def get_current_user(
     db: Session = Depends(get_db),
 ):
     """Decode the JWT and return the User ORM object, or 401."""
-    from app.db.models import User  # deferred import to avoid circular deps
+    from app.modules.auth.models import User  # deferred import to avoid circular deps
 
     payload = decode_access_token(credentials.credentials)
     if payload is None:

@@ -1,3 +1,7 @@
+import re
+import unicodedata
+import uuid
+
 import boto3
 from botocore.config import Config
 
@@ -90,3 +94,23 @@ def detect_category(content_type: str) -> str:
     if content_type in _DOCUMENT_TYPES:
         return "document"
     return "other"
+
+
+# ---------------------------------------------------------------------------
+# Filename / key helpers
+# ---------------------------------------------------------------------------
+
+
+def sanitize_filename(filename: str) -> str:
+    """Strip unsafe characters, collapse whitespace, and ensure a usable name."""
+    name = unicodedata.normalize("NFKD", filename)
+    name = re.sub(r"[^\w\s\-.]", "", name)
+    name = re.sub(r"\s+", "_", name).strip("._")
+    return name or "unnamed_file"
+
+
+def build_storage_key(user_id: uuid.UUID, filename: str) -> str:
+    """Build a unique, collision-free B2 object key."""
+    safe_name = sanitize_filename(filename)
+    unique_id = uuid.uuid4().hex[:12]
+    return f"{user_id}/{unique_id}-{safe_name}"

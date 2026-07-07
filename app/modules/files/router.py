@@ -1,5 +1,3 @@
-import re
-import unicodedata
 import uuid
 from typing import Optional
 
@@ -7,17 +5,19 @@ from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy.orm import Session
 
 from app.core.config import settings
+from app.core.database import get_db
 from app.core.security import get_current_user
-from app.db.models import File, User
-from app.db.session import get_db
-from app.schemas.files import (
+from app.modules.auth.models import User
+from app.modules.files.models import File
+from app.modules.files.schemas import (
     DownloadResponse,
     FileListResponse,
     FileOut,
     RequestUploadBody,
     RequestUploadResponse,
 )
-from app.services.storage import (
+from app.modules.files.service import (
+    build_storage_key,
     delete_storage_object,
     detect_category,
     generate_presigned_get_url,
@@ -31,21 +31,6 @@ router = APIRouter(prefix="/files", tags=["files"])
 # ---------------------------------------------------------------------------
 # Helpers
 # ---------------------------------------------------------------------------
-
-
-def _sanitize_filename(filename: str) -> str:
-    """Strip unsafe characters, collapse whitespace, and ensure a usable name."""
-    name = unicodedata.normalize("NFKD", filename)
-    name = re.sub(r"[^\w\s\-.]", "", name)
-    name = re.sub(r"\s+", "_", name).strip("._")
-    return name or "unnamed_file"
-
-
-def _build_storage_key(user_id: uuid.UUID, filename: str) -> str:
-    """Build a unique, collision-free B2 object key."""
-    safe_name = _sanitize_filename(filename)
-    unique_id = uuid.uuid4().hex[:12]
-    return f"{user_id}/{unique_id}-{safe_name}"
 
 
 def _get_user_file(
@@ -102,7 +87,7 @@ def request_upload(
 
     # --- Derive category & build storage key ---
     category = detect_category(body.content_type)
-    storage_key = _build_storage_key(current_user.id, body.filename)
+    storage_key = build_storage_key(current_user.id, body.filename)
 
     # --- Generate presigned PUT URL ---
     upload_url = generate_presigned_put_url(storage_key, body.content_type)

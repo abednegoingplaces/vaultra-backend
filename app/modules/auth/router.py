@@ -1,15 +1,15 @@
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 
+from app.core.database import get_db
 from app.core.security import (
     create_access_token,
     get_current_user,
     hash_password,
     verify_password,
 )
-from app.db.models import User
-from app.db.session import get_db
-from app.schemas.auth import (
+from app.modules.auth.models import User
+from app.modules.auth.schemas import (
     LoginRequest,
     SignupRequest,
     TokenResponse,

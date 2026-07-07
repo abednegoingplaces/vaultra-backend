@@ -1,32 +1,10 @@
 import uuid
 from datetime import datetime, timezone
 
-from sqlalchemy import (
-    BigInteger,
-    Column,
-    DateTime,
-    ForeignKey,
-    String,
-    Text,
-)
+from sqlalchemy import BigInteger, Column, DateTime, ForeignKey, Text
 from sqlalchemy.dialects.postgresql import UUID
 
-from app.db.session import Base
-
-
-class User(Base):
-    __tablename__ = "users"
-
-    id = Column(
-        UUID(as_uuid=True), primary_key=True, default=uuid.uuid4
-    )
-    email = Column(String, unique=True, nullable=False, index=True)
-    password_hash = Column(Text, nullable=False)
-    created_at = Column(
-        DateTime(timezone=True),
-        default=lambda: datetime.now(timezone.utc),
-        nullable=False,
-    )
+from app.core.database import Base
 
 
 class File(Base):

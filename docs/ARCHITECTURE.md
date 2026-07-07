@@ -1,0 +1,63 @@
+# Architecture
+
+Vaultra's backend is organized **by feature**, not by file type. Each domain
+owns its own folder under `app/modules/` containing everything needed to
+understand and change that feature — router, schemas, and (where relevant)
+its own database model and service logic — instead of scattering related
+code across separate top-level `routers/`, `schemas/`, and `services/`
+folders.
+
+This mirrors the structure used in [worldcupdna-backend](https://github.com/abednegoingplaces/worldcupdna-backend),
+scaled down for a smaller app.
+
+```
+app/
+  main.py                 # App entry point: creates FastAPI app, wires
+                           # middleware, routers, and global exception handlers
+  core/                   # Cross-cutting infrastructure shared by every module
+    config.py             # Settings (env vars) via pydantic-settings
+    database.py           # SQLAlchemy engine, session, Base, get_db dependency
+    security.py           # JWT issue/decode, password hashing,
+                           # get_current_user auth dependency
+    health.py             # GET /health — belongs here since it checks
+                           # infrastructure (DB), not a feature domain
+  modules/
+    auth/
+      models.py           # User ORM model
+      schemas.py          # Signup/login/token request & response shapes
+      router.py           # POST /auth/signup, /auth/login, GET /auth/me
+    files/
+      models.py           # File ORM model
+      schemas.py          # Upload/list/download request & response shapes
+      service.py          # B2 storage client, presigned URLs, category
+                           # detection, filename sanitization — the actual
+                           # business logic, kept out of the router
+      router.py           # POST /files/request-upload, /confirm,
+                           # GET /files, /download, DELETE /files/{id}
+```
+
+## Why this split
+
+- **A new dev (or you, in six months) can open one folder and understand one
+  feature completely** — `app/modules/files/` has everything about files:
+  what a file record looks like, what the API accepts/returns, and how it
+  talks to storage. Nothing files-related lives outside that folder except
+  the genuinely shared stuff (DB connection, auth).
+- **Routers stay thin.** `files/router.py` handles HTTP concerns (status
+  codes, request validation, ownership checks) and delegates actual work —
+  presigned URL generation, category detection, key building — to
+  `files/service.py`.
+- **`core/` is intentionally small.** Only things every module needs
+  (DB session, JWT/password logic, settings) live there. Anything
+  feature-specific lives in that feature's module.
+
+## Deliberate simplification vs. WorldCupDNA
+
+WorldCupDNA splits `auth` and `users` into separate modules because it has
+enough user-related surface area (profiles, admin actions, leaderboard
+standings, etc.) to justify the separation. Vaultra's `User` model only
+exists to authenticate and own files, so it lives inside `auth/models.py`
+rather than a separate `users/` module — adding one here would be structure
+for its own sake rather than something that earns its keep yet. If Vaultra
+grows user-facing features beyond auth (profile settings, storage quotas,
+etc.), splitting `users/` out at that point is a natural, low-risk move.

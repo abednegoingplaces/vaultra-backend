@@ -7,9 +7,12 @@ from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from app.core.config import settings
-from app.db.models import Base  # noqa: F401  (ensure models are registered)
-from app.db.session import engine
-from app.routers import auth, files, health
+from app.core.database import Base, engine
+from app.core.health import router as health_router
+from app.modules.auth.models import User  # noqa: F401  (register with Base)
+from app.modules.auth.router import router as auth_router
+from app.modules.files.models import File  # noqa: F401  (register with Base)
+from app.modules.files.router import router as files_router
 
 # ---------------------------------------------------------------------------
 # Create tables (Neon Postgres)
@@ -46,9 +49,9 @@ app.add_middleware(
 # Routers
 # ---------------------------------------------------------------------------
 
-app.include_router(health.router)
-app.include_router(auth.router)
-app.include_router(files.router)
+app.include_router(health_router)
+app.include_router(auth_router)
+app.include_router(files_router)
 
 # ---------------------------------------------------------------------------
 # Global exception handlers — consistent {"error": "...", "detail": "..."} shape
