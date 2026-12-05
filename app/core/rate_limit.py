@@ -10,6 +10,7 @@ Usage in a router:
     @router.post("/login", dependencies=[Depends(RateLimit("login", 10, 60))])
 """
 
+import logging
 import time
 from collections import defaultdict, deque
 from threading import Lock
@@ -17,6 +18,8 @@ from threading import Lock
 from fastapi import HTTPException, Request, status
 
 from app.core.config import settings
+
+logger = logging.getLogger("vaultra.rate_limit")
 
 _MAX_KEYS = 10_000  # stop memory growing without limit
 
@@ -76,6 +79,11 @@ class RateLimit:
                 hits.popleft()
             if len(hits) >= self.max_requests:
                 retry_after = int(self.window_seconds - (now - hits[0])) + 1
+                xff = request.headers.get("x-forwarded-for", "")
+                logger.warning(
+                    "rate limited: %s ip=%s xff_entries=%d",
+                    self.name, client_ip(request), len([p for p in xff.split(",") if p.strip()]),
+                )
                 raise HTTPException(
                     status_code=status.HTTP_429_TOO_MANY_REQUESTS,
                     detail=f"Too many requests. Try again in {retry_after} seconds.",

@@ -52,6 +52,7 @@ app.include_router(files_router)
 # Global exception handlers — consistent {"error": "...", "detail": "..."} shape
 # ---------------------------------------------------------------------------
 
+logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger("vaultra")
 
 _ERROR_CODES = {
