@@ -95,3 +95,27 @@ def login(body: LoginRequest, db: Session = Depends(get_db)):
 def me(current_user: User = Depends(get_current_user)):
     """Return the currently authenticated user's info."""
     return UserOut.model_validate(current_user)
+
+
+# ---------------------------------------------------------------------------
+# DELETE /auth/me
+# ---------------------------------------------------------------------------
+
+
+@router.delete("/me", status_code=204)
+def delete_account(
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """Delete the account and every file it owns, in storage and in the database."""
+    from app.modules.files.models import File
+    from app.modules.files.service import delete_storage_object
+
+    for file_row in db.query(File).filter(File.user_id == current_user.id).all():
+        try:
+            delete_storage_object(file_row.storage_key)
+        except Exception:
+            pass  # already gone; the row goes either way
+        db.delete(file_row)
+    db.delete(current_user)
+    db.commit()

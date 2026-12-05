@@ -81,6 +81,7 @@ docs/ARCHITECTURE.md # why it's laid out this way + roadmap
 | POST | `/auth/signup` | Create account |
 | POST | `/auth/login` | Get JWT |
 | GET | `/auth/me` | Current user info |
+| DELETE | `/auth/me` | Delete the account and all its files |
 | POST | `/files/request-upload` | Get presigned B2 upload URL |
 | POST | `/files/{file_id}/confirm` | Confirm upload completed |
 | GET | `/files` | List user files |

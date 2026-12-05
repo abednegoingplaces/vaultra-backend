@@ -135,3 +135,15 @@ def test_unconfirmed_uploads_are_cleaned_up(client, auth, storage):
     names = {f["filename"] for f in client.get("/files", headers=auth).json()["files"]}
     assert names == {"fresh.pdf", "another.pdf"}
     assert storage.list_objects_v2(Bucket=BUCKET).get("KeyCount", 0) == 0
+
+
+def test_delete_account_removes_user_and_all_files(client, auth, storage):
+    upload(client, auth, storage)
+    upload(client, auth, storage, body=b"second")
+    assert storage.list_objects_v2(Bucket=BUCKET)["KeyCount"] == 2
+
+    assert client.delete("/auth/me", headers=auth).status_code == 204
+    assert storage.list_objects_v2(Bucket=BUCKET).get("KeyCount", 0) == 0
+    assert client.get("/auth/me", headers=auth).status_code == 401
+    # the email can be used again
+    signup(client)
