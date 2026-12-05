@@ -89,8 +89,9 @@ other). The steps to get there:
    - `TRUSTED_PROXY_HOPS` is **3** on Render: the live `X-Forwarded-For`
      has the client's IP three entries from the right (checked with a fake
      header; the rate-limit log showed the real caller IP).
-3. **Build the frontend** in `vaultra-frontend` (Next.js): sign up / log in,
+3. ✅ **Build the frontend** (done 2026-12-05) in `vaultra-frontend` (Next.js): sign up / log in,
    upload with a progress bar, and a dashboard with a tab per category,
    plus download and delete.
-4. **Deploy the frontend** on Vercel, point it at the Render API, and add
+4. ✅ **Deploy the frontend** (done 2026-12-05, live at
+   https://vaultra-frontend.vercel.app) on Vercel, point it at the Render API, and add
    the live link to the README and the GitHub profile.
