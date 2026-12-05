@@ -61,3 +61,24 @@ rather than a separate `users/` module — adding one here would be structure
 for its own sake rather than something that earns its keep yet. If Vaultra
 grows user-facing features beyond auth (profile settings, storage quotas,
 etc.), splitting `users/` out at that point is a natural, low-risk move.
+
+## Roadmap
+
+The goal stays the same: multi-user private file storage, where files go
+straight from the browser to Backblaze B2 through presigned URLs and each
+user sees their own files sorted into categories (video, document, photo,
+other). The steps to get there:
+
+1. **Make the backend solid.** Add Alembic migrations (replacing
+   `create_all` on startup), pytest tests for auth and the file flow (B2
+   mocked with `moto`), and simple rate limiting on login and upload
+   requests.
+2. **Deploy the backend.** Render web service with a Neon database, like
+   `footballdna-backend`. Add CORS rules on the B2 bucket so the browser can
+   PUT to presigned URLs from the frontend's domain, and lower
+   `MAX_FILE_SIZE_BYTES` for the public demo (B2 is free only up to 10 GB).
+3. **Build the frontend** in `vaultra-frontend` (Next.js): sign up / log in,
+   upload with a progress bar, and a dashboard with a tab per category,
+   plus download and delete.
+4. **Deploy the frontend** on Vercel, point it at the Render API, and add
+   the live link to the README and the GitHub profile.
