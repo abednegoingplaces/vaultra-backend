@@ -94,6 +94,8 @@ pytest
 
 The tests use a temporary SQLite database and a fake B2 bucket, so no `.env` is needed. GitHub Actions runs them on every push.
 
+Uploads that are requested but never confirmed are deleted (row and B2 object) about an hour after their upload URL expires.
+
 ## Changing the database
 
 Edit a model in `app/modules/*/models.py`, then:
@@ -105,7 +107,7 @@ alembic upgrade head
 
 ## Rate limits
 
-Per IP address: signup 5 per hour, login 10 per 5 minutes, upload requests 30 per 5 minutes. Going over returns `429` with a `Retry-After` header.
+Per IP address (taken from the right end of `X-Forwarded-For`, which the proxy appends to; set `TRUSTED_PROXY_HOPS`): signup 5 per hour, login 10 per 5 minutes, upload requests 30 per 5 minutes. Going over returns `429` with a `Retry-After` header.
 
 ## Environment Variables
 

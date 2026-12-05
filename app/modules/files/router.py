@@ -24,6 +24,7 @@ from app.modules.files.service import (
     generate_presigned_get_url,
     generate_presigned_put_url,
     get_storage_client,
+    purge_stale_pending,
 )
 
 router = APIRouter(prefix="/files", tags=["files"])
@@ -71,6 +72,7 @@ def request_upload(
     Validate the upload request, write a pending file row, and return a
     presigned PUT URL so the browser can upload directly to B2.
     """
+    purge_stale_pending(db)
 
     # --- Validate file size ---
     if body.size_bytes <= 0:

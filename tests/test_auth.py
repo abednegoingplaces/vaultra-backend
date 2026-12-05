@@ -46,3 +46,36 @@ def test_login_is_rate_limited(client):
     assert res.status_code == 429
     assert res.json()["error"] == "rate_limited"
     assert "Retry-After" in res.headers
+
+
+def test_rate_limit_cannot_be_dodged_with_a_fake_forwarded_for(client):
+    """A client may set its own X-Forwarded-For; the proxy appends the real IP."""
+    signup(client, "a@example.com", "supersecret")
+    for i in range(10):
+        client.post(
+            "/auth/login",
+            json={"email": "a@example.com", "password": "wrongpass"},
+            headers={"X-Forwarded-For": f"10.0.0.{i}, 203.0.113.7"},
+        )
+    res = client.post(
+        "/auth/login",
+        json={"email": "a@example.com", "password": "supersecret"},
+        headers={"X-Forwarded-For": "10.9.9.9, 203.0.113.7"},
+    )
+    assert res.status_code == 429
+
+
+def test_different_real_ips_have_separate_limits(client):
+    signup(client, "a@example.com", "supersecret")
+    for _ in range(10):
+        client.post(
+            "/auth/login",
+            json={"email": "a@example.com", "password": "wrongpass"},
+            headers={"X-Forwarded-For": "203.0.113.7"},
+        )
+    res = client.post(
+        "/auth/login",
+        json={"email": "a@example.com", "password": "supersecret"},
+        headers={"X-Forwarded-For": "198.51.100.1"},
+    )
+    assert res.status_code == 200

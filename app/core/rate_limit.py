@@ -16,6 +16,10 @@ from threading import Lock
 
 from fastapi import HTTPException, Request, status
 
+from app.core.config import settings
+
+_MAX_KEYS = 10_000  # stop memory growing without limit
+
 _hits: dict[str, deque] = defaultdict(deque)
 _lock = Lock()
 
@@ -24,6 +28,32 @@ def reset_rate_limits() -> None:
     """Clear every counter (used by the tests)."""
     with _lock:
         _hits.clear()
+
+
+def client_ip(request: Request) -> str:
+    """
+    The caller's IP address.
+
+    Clients can send their own X-Forwarded-For header, so the LEFT side of it
+    can't be trusted. Proxies append to the right, so we count
+    TRUSTED_PROXY_HOPS entries from the right end.
+    """
+    peer = request.client.host if request.client else "unknown"
+    hops = settings.TRUSTED_PROXY_HOPS
+    if hops <= 0:
+        return peer
+    parts = [
+        p.strip()
+        for p in request.headers.get("x-forwarded-for", "").split(",")
+        if p.strip()
+    ]
+    return parts[-hops] if len(parts) >= hops else peer
+
+
+def _prune(now: float, window: int) -> None:
+    """Drop counters that have no recent hits."""
+    for key in [k for k, hits in _hits.items() if not hits or now - hits[-1] > window]:
+        del _hits[key]
 
 
 class RateLimit:
@@ -35,16 +65,12 @@ class RateLimit:
         self.window_seconds = window_seconds
 
     def __call__(self, request: Request) -> None:
-        # Render sits behind a proxy, so the real client IP is the first
-        # address in X-Forwarded-For.
-        forwarded = request.headers.get("x-forwarded-for", "")
-        ip = forwarded.split(",")[0].strip() or (
-            request.client.host if request.client else "unknown"
-        )
-        key = f"{self.name}:{ip}"
+        key = f"{self.name}:{client_ip(request)}"
         now = time.monotonic()
 
         with _lock:
+            if len(_hits) > _MAX_KEYS:
+                _prune(now, 3600)
             hits = _hits[key]
             while hits and now - hits[0] > self.window_seconds:
                 hits.popleft()

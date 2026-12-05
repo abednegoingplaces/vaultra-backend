@@ -107,3 +107,31 @@ def test_filename_is_sanitized_in_storage_key(client, auth, storage):
     key = key_of(client, auth, file_id)
     assert ".." not in key
     assert key.endswith("etcpass_wd.pdf")
+
+
+def test_unconfirmed_uploads_are_cleaned_up(client, auth, storage):
+    """Request a slot, upload, never confirm: the next upload request removes it."""
+    from datetime import datetime, timedelta, timezone
+
+    from app.core.database import SessionLocal
+    from app.modules.files.models import File
+
+    file_id = request_upload(client, auth).json()["file_id"]
+    key = key_of(client, auth, file_id)
+    storage.put_object(Bucket=BUCKET, Key=key, Body=b"x" * 900)
+
+    # A fresh pending upload must NOT be touched
+    request_upload(client, auth, name="fresh.pdf")
+    assert client.get("/files", headers=auth).json()["total"] == 2
+
+    # Make the first one two hours old
+    with SessionLocal() as db:
+        row = db.get(File, __import__("uuid").UUID(file_id))
+        row.created_at = datetime.now(timezone.utc) - timedelta(hours=2)
+        db.commit()
+
+    request_upload(client, auth, name="another.pdf")
+
+    names = {f["filename"] for f in client.get("/files", headers=auth).json()["files"]}
+    assert names == {"fresh.pdf", "another.pdf"}
+    assert storage.list_objects_v2(Bucket=BUCKET).get("KeyCount", 0) == 0

@@ -1,6 +1,7 @@
 import re
 import unicodedata
 import uuid
+from datetime import datetime, timedelta, timezone
 
 import boto3
 from botocore.config import Config
@@ -114,3 +115,38 @@ def build_storage_key(user_id: uuid.UUID, filename: str) -> str:
     safe_name = sanitize_filename(filename)
     unique_id = uuid.uuid4().hex[:12]
     return f"{user_id}/{unique_id}-{safe_name}"
+
+
+# ---------------------------------------------------------------------------
+# Cleanup of uploads that were never confirmed
+# ---------------------------------------------------------------------------
+
+
+def purge_stale_pending(db, limit: int = 50) -> int:
+    """
+    Delete "pending" files older than the upload URL's lifetime (plus an hour).
+
+    Someone could ask for a small upload, send a huge file to the presigned
+    URL and never call confirm. That object would sit in B2 forever, so we
+    remove it here. Returns how many were removed.
+    """
+    from app.modules.files.models import File  # avoid a circular import
+
+    cutoff = datetime.now(timezone.utc) - timedelta(
+        seconds=settings.PRESIGNED_URL_EXPIRY + 3600
+    )
+    stale = (
+        db.query(File)
+        .filter(File.status == "pending", File.created_at < cutoff)
+        .limit(limit)
+        .all()
+    )
+    for file_row in stale:
+        try:
+            delete_storage_object(file_row.storage_key)
+        except Exception:
+            pass  # already gone, or storage hiccup: the row still goes
+        db.delete(file_row)
+    if stale:
+        db.commit()
+    return len(stale)
