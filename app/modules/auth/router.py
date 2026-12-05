@@ -2,6 +2,7 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 
 from app.core.database import get_db
+from app.core.rate_limit import RateLimit
 from app.core.security import (
     create_access_token,
     get_current_user,
@@ -24,7 +25,12 @@ router = APIRouter(prefix="/auth", tags=["auth"])
 # ---------------------------------------------------------------------------
 
 
-@router.post("/signup", response_model=TokenResponse, status_code=201)
+@router.post(
+    "/signup",
+    response_model=TokenResponse,
+    status_code=201,
+    dependencies=[Depends(RateLimit("signup", 5, 3600))],
+)
 def signup(body: SignupRequest, db: Session = Depends(get_db)):
     """Create a new user account and return a JWT."""
 
@@ -57,7 +63,11 @@ def signup(body: SignupRequest, db: Session = Depends(get_db)):
 # ---------------------------------------------------------------------------
 
 
-@router.post("/login", response_model=TokenResponse)
+@router.post(
+    "/login",
+    response_model=TokenResponse,
+    dependencies=[Depends(RateLimit("login", 10, 300))],
+)
 def login(body: LoginRequest, db: Session = Depends(get_db)):
     """Authenticate and return a JWT."""
 

@@ -1,7 +1,7 @@
 from datetime import datetime
 from uuid import UUID
 
-from pydantic import BaseModel, EmailStr
+from pydantic import BaseModel, EmailStr, Field
 
 
 # ---------------------------------------------------------------------------
@@ -11,7 +11,8 @@ from pydantic import BaseModel, EmailStr
 
 class SignupRequest(BaseModel):
     email: EmailStr
-    password: str
+    # bcrypt only uses the first 72 bytes, so cap it there
+    password: str = Field(min_length=8, max_length=72)
 
 
 class LoginRequest(BaseModel):

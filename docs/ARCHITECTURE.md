@@ -69,10 +69,11 @@ straight from the browser to Backblaze B2 through presigned URLs and each
 user sees their own files sorted into categories (video, document, photo,
 other). The steps to get there:
 
-1. **Make the backend solid.** Add Alembic migrations (replacing
-   `create_all` on startup), pytest tests for auth and the file flow (B2
-   mocked with `moto`), and simple rate limiting on login and upload
-   requests.
+1. ✅ **Make the backend solid** (done 2026-12-05). Alembic migrations
+   replace `create_all` on startup; 16 pytest tests cover auth and the file
+   flow (B2 faked with `moto`); in-memory rate limits on signup, login and
+   upload requests; confirm now checks the real uploaded size; passwords
+   need 8+ characters.
 2. **Deploy the backend.** Render web service with a Neon database, like
    `footballdna-backend`. Add CORS rules on the B2 bucket so the browser can
    PUT to presigned URLs from the frontend's domain, and lower

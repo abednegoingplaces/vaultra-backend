@@ -7,18 +7,13 @@ from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from app.core.config import settings
-from app.core.database import Base, engine
 from app.core.health import router as health_router
 from app.modules.auth.models import User  # noqa: F401  (register with Base)
 from app.modules.auth.router import router as auth_router
 from app.modules.files.models import File  # noqa: F401  (register with Base)
 from app.modules.files.router import router as files_router
 
-# ---------------------------------------------------------------------------
-# Create tables (Neon Postgres)
-# ---------------------------------------------------------------------------
-
-Base.metadata.create_all(bind=engine)
+# Tables are created and changed by Alembic migrations: run `alembic upgrade head`.
 
 # ---------------------------------------------------------------------------
 # Application
@@ -82,6 +77,7 @@ async def http_exception_handler(
             "error": _ERROR_CODES.get(exc.status_code, "error"),
             "detail": exc.detail,
         },
+        headers=getattr(exc, "headers", None),
     )
 
 

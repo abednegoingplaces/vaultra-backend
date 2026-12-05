@@ -6,6 +6,7 @@ from sqlalchemy.orm import Session
 
 from app.core.config import settings
 from app.core.database import get_db
+from app.core.rate_limit import RateLimit
 from app.core.security import get_current_user
 from app.modules.auth.models import User
 from app.modules.files.models import File
@@ -55,7 +56,12 @@ def _get_user_file(
 # ---------------------------------------------------------------------------
 
 
-@router.post("/request-upload", response_model=RequestUploadResponse, status_code=201)
+@router.post(
+    "/request-upload",
+    response_model=RequestUploadResponse,
+    status_code=201,
+    dependencies=[Depends(RateLimit("upload", 30, 300))],
+)
 def request_upload(
     body: RequestUploadBody,
     db: Session = Depends(get_db),
@@ -136,7 +142,7 @@ def confirm_upload(
     from botocore.exceptions import ClientError
     client = get_storage_client()
     try:
-        client.head_object(
+        head = client.head_object(
             Bucket=settings.B2_BUCKET,
             Key=file_row.storage_key,
         )
@@ -155,6 +161,21 @@ def confirm_upload(
         raise HTTPException(
             status_code=status.HTTP_502_BAD_GATEWAY,
             detail="Could not verify object in storage",
+        )
+
+    # The presigned URL doesn't limit how many bytes the browser sends, so
+    # check the real size. If it isn't what was requested, throw it away.
+    actual_size = head.get("ContentLength")
+    if actual_size != file_row.size_bytes:
+        try:
+            delete_storage_object(file_row.storage_key)
+        except Exception:
+            pass
+        db.delete(file_row)
+        db.commit()
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Uploaded file size does not match the size you requested. Please upload again.",
         )
 
     file_row.status = "uploaded"
