@@ -55,7 +55,7 @@ def decode_access_token(token: str) -> Optional[dict]:
 
 
 # ---------------------------------------------------------------------------
-# FastAPI dependency — current authenticated user
+# FastAPI dependency: the current authenticated user
 # ---------------------------------------------------------------------------
 
 bearer_scheme = HTTPBearer()

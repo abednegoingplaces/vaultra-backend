@@ -4,7 +4,7 @@
 
 Multi-user private file storage API. FastAPI + Neon Postgres + Backblaze B2.
 
-Files upload directly from the browser to B2 via presigned URLs — the backend never touches file bytes.
+Files upload directly from the browser to B2 via presigned URLs, so the backend never touches file bytes.
 
 ![tests](https://github.com/abednegoingplaces/vaultra-backend/actions/workflows/tests.yml/badge.svg)
 

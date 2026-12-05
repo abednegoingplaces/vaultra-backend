@@ -153,7 +153,7 @@ def confirm_upload(
         if error_code in ("404", "NoSuchKey"):
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
-                detail="Object not found in storage — upload may not have completed",
+                detail="Object not found in storage. The upload may not have finished.",
             )
         raise HTTPException(
             status_code=status.HTTP_502_BAD_GATEWAY,
@@ -277,7 +277,7 @@ def delete_file(
     """Delete a file from B2 storage and remove its database record."""
     file_row = _get_user_file(file_id, current_user, db)
 
-    # Delete from B2 (best-effort — if already gone, that's fine)
+    # Delete from B2. If it's already gone, carry on.
     try:
         delete_storage_object(file_row.storage_key)
     except Exception:

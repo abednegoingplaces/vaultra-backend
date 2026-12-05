@@ -9,7 +9,7 @@ from botocore.config import Config
 from app.core.config import settings
 
 # ---------------------------------------------------------------------------
-# B2 / S3 client — Backblaze B2 requires Signature V4 + path-style addressing
+# B2 / S3 client. Backblaze B2 requires Signature V4 + path-style addressing
 # ---------------------------------------------------------------------------
 
 

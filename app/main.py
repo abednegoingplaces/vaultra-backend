@@ -21,7 +21,7 @@ from app.modules.files.router import router as files_router
 
 app = FastAPI(
     title="Vaultra API",
-    description="Multi-user private file storage — upload, preview, download.",
+    description="Multi-user private file storage: upload, list, download.",
     version="0.1.0",
 )
 
@@ -49,7 +49,7 @@ app.include_router(auth_router)
 app.include_router(files_router)
 
 # ---------------------------------------------------------------------------
-# Global exception handlers — consistent {"error": "...", "detail": "..."} shape
+# Global exception handlers: consistent {"error": "...", "detail": "..."} shape
 # ---------------------------------------------------------------------------
 
 logging.basicConfig(level=logging.INFO)
@@ -122,7 +122,7 @@ async def generic_exception_handler(
 @app.get("/")
 def root():
     return {
-        "message": "Vaultra API is live 🔐",
+        "message": "Vaultra API",
         "version": "0.1.0",
         "docs": "/docs",
     }
