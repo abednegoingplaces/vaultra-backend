@@ -1,5 +1,7 @@
 # Vaultra Backend
 
+**Live API:** https://vaultra-backend-3myk.onrender.com ([docs](https://vaultra-backend-3myk.onrender.com/docs)) · **Frontend:** [vaultra-frontend](https://github.com/abednegoingplaces/vaultra-frontend)
+
 Multi-user private file storage API. FastAPI + Neon Postgres + Backblaze B2.
 
 Files upload directly from the browser to B2 via presigned URLs — the backend never touches file bytes.
@@ -107,8 +109,18 @@ alembic upgrade head
 
 ## Rate limits
 
-Per IP address (taken from the right end of `X-Forwarded-For`, which the proxy appends to; set `TRUSTED_PROXY_HOPS`): signup 5 per hour, login 10 per 5 minutes, upload requests 30 per 5 minutes. Going over returns `429` with a `Retry-After` header.
+Per IP address (taken from the right end of `X-Forwarded-For`, which the proxies append to; `TRUSTED_PROXY_HOPS` is 3 on Render): signup 5 per hour, login 10 per 5 minutes, upload requests 30 per 5 minutes. Going over returns `429` with a `Retry-After` header.
 
 ## Environment Variables
 
 See [`.env.example`](.env.example) for the full list.
+
+## Deploying (Render)
+
+| Setting | Value |
+| --- | --- |
+| Build command | `pip install -r requirements.txt` |
+| Start command | `alembic upgrade head && uvicorn app.main:app --host 0.0.0.0 --port $PORT --workers 1` |
+| Env vars | everything in `.env.example`, plus `TRUSTED_PROXY_HOPS=3` and `MAX_FILE_SIZE_BYTES=104857600` (100 MB) |
+
+Keep one worker: the rate limits are stored in memory. The B2 bucket needs CORS rules allowing `PUT`/`GET` from the frontend's address.

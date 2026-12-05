@@ -75,7 +75,8 @@ other). The steps to get there:
    upload requests; confirm now checks the real uploaded size; uploads
    never confirmed are swept from B2 after the URL expires; passwords
    need 8+ characters.
-2. **Deploy the backend.** Render web service with a Neon database, like
+2. ✅ **Deploy the backend** (done 2026-12-05, live at
+   https://vaultra-backend-3myk.onrender.com). Render web service with a Neon database, like
    `footballdna-backend`. Add CORS rules on the B2 bucket so the browser can
    PUT to presigned URLs from the frontend's domain, and lower
    `MAX_FILE_SIZE_BYTES` for the public demo (B2 is free only up to 10 GB).
@@ -85,8 +86,9 @@ other). The steps to get there:
      --host 0.0.0.0 --port $PORT`. The live Neon database is already
      stamped at `0001`.
    - Run a single uvicorn worker: the rate limits live in memory, per process.
-   - Check `TRUSTED_PROXY_HOPS` on the live service: send a request with a
-     fake `X-Forwarded-For` and confirm the limit still counts your real IP.
+   - `TRUSTED_PROXY_HOPS` is **3** on Render: the live `X-Forwarded-For`
+     has the client's IP three entries from the right (checked with a fake
+     header; the rate-limit log showed the real caller IP).
 3. **Build the frontend** in `vaultra-frontend` (Next.js): sign up / log in,
    upload with a progress bar, and a dashboard with a tab per category,
    plus download and delete.
